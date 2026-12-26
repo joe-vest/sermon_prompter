@@ -1,0 +1,75 @@
+<Window x:Class="SermonPrompter.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sermon Prompter" Width="1200" Height="760" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterScreen" Background="#FAFAFA">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="6">
+            <WrapPanel.Resources>
+                <Style TargetType="Button" BasedOn="{StaticResource ToolButton}" />
+            </WrapPanel.Resources>
+            <Button Style="{StaticResource PrimaryButton}" Content="▶  Read" Click="Read_Click" ToolTip="Full-screen reading mode (F5)" />
+            <Button Content="Open / Import" Click="Open_Click" ToolTip="Open a sermon, or import Word, markdown or text (Ctrl+O)" />
+            <Button Content="New" Click="New_Click" Margin="3,3,14,3" />
+            <Button Content="B" FontWeight="Bold" Command="EditingCommands.ToggleBold" CommandTarget="{Binding ElementName=Editor}" />
+            <Button Content="I" FontStyle="Italic" Command="EditingCommands.ToggleItalic" CommandTarget="{Binding ElementName=Editor}" />
+            <Button Command="EditingCommands.ToggleUnderline" CommandTarget="{Binding ElementName=Editor}">
+                <TextBlock Text="U" TextDecorations="Underline" />
+            </Button>
+            <Button Tag="Yellow" Background="#FFF176" Click="Highlight_Click" ToolTip="Yellow highlight" MinWidth="40" Padding="4" Margin="12,3,1,3" />
+            <Button Tag="Green" Background="#A5E8B0" Click="Highlight_Click" ToolTip="Green highlight" MinWidth="40" Padding="4" Margin="1,3" />
+            <Button Tag="Pink" Background="#F8B4CC" Click="Highlight_Click" ToolTip="Pink highlight" MinWidth="40" Padding="4" Margin="1,3" />
+            <Button Tag="Blue" Background="#A9D8F5" Click="Highlight_Click" ToolTip="Blue highlight" MinWidth="40" Padding="4" Margin="1,3" />
+            <Button Tag="None" Content="✕" Click="Highlight_Click" ToolTip="Remove highlight" MinWidth="40" Padding="4" Margin="1,3,12,3" />
+            <Button Content="Title" Tag="Heading1" Click="Style_Click" />
+            <Button Content="Heading" Tag="Heading2" Click="Style_Click" />
+            <Button Content="Quote" Tag="Quote" Click="Style_Click" />
+            <Button Content="Body" Tag="Paragraph" Click="Style_Click" />
+            <Button Content="• List" Command="EditingCommands.ToggleBullets" CommandTarget="{Binding ElementName=Editor}" Margin="3,3,12,3" />
+            <Button Content="＋ Slide" Click="Slide_Click" Foreground="White" Background="#B3261E" BorderBrush="#B3261E"
+                    ToolTip="Insert a slide reminder (Ctrl+L)" />
+            <Button Content="↶" Command="ApplicationCommands.Undo" CommandTarget="{Binding ElementName=Editor}" ToolTip="Undo" Margin="12,3,3,3" />
+            <Button Content="↷" Command="ApplicationCommands.Redo" CommandTarget="{Binding ElementName=Editor}" ToolTip="Redo" />
+            <Button Content="Find" Click="Find_Click" ToolTip="Find (Ctrl+F)" />
+        </WrapPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Background="#EEEEEE">
+            <TextBlock x:Name="Status" DockPanel.Dock="Right" Margin="12,8" VerticalAlignment="Center" FontSize="14" />
+            <StackPanel Orientation="Horizontal" Margin="12,4">
+                <TextBlock Text="Sermon:" VerticalAlignment="Center" FontSize="15" />
+                <TextBox x:Name="TitleBox" Width="320" Margin="8,2,20,2" Padding="4" FontSize="15" LostKeyboardFocus="Title_LostFocus"
+                         KeyDown="Title_KeyDown" ToolTip="Change this to rename the sermon" />
+                <TextBlock Text="Target minutes:" VerticalAlignment="Center" FontSize="15" />
+                <TextBox x:Name="TargetBox" Width="56" Margin="8,2" Padding="4" FontSize="15" TextChanged="Target_Changed"
+                         ToolTip="Leave empty for no pace bar" />
+            </StackPanel>
+        </DockPanel>
+
+        <Border x:Name="Notice" DockPanel.Dock="Top" Background="#FFF4D6" Padding="14,6" Visibility="Collapsed">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="OK" Style="{StaticResource ToolButton}" Click="Notice_Click" />
+                <TextBlock x:Name="NoticeText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="15" />
+            </DockPanel>
+        </Border>
+
+        <Border x:Name="FindBar" DockPanel.Dock="Top" Background="#EEEEEE" Padding="14,4" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <TextBox x:Name="FindBox" Width="280" Padding="6" FontSize="16" VerticalAlignment="Center" KeyDown="FindBox_KeyDown" />
+                <Button Content="Next" Style="{StaticResource ToolButton}" Click="FindNext_Click" />
+                <Button Content="Close" Style="{StaticResource ToolButton}" Click="FindClose_Click" />
+                <TextBlock x:Name="FindResult" VerticalAlignment="Center" Margin="10,0" FontSize="15" />
+            </StackPanel>
+        </Border>
+
+        <AdornerDecorator>
+            <RichTextBox x:Name="Editor" AcceptsTab="False" VerticalScrollBarVisibility="Auto" BorderThickness="0,1"
+                         BorderBrush="#D0D0D0" Background="White" Padding="24,14,14,14" SpellCheck.IsEnabled="True"
+                         TextChanged="Editor_TextChanged" PreviewKeyDown="Editor_PreviewKeyDown">
+                <RichTextBox.Resources>
+                    <Style TargetType="Paragraph"><Setter Property="Margin" Value="0,0,0,12" /></Style>
+                    <Style TargetType="List"><Setter Property="Margin" Value="0,0,0,12" /></Style>
+                </RichTextBox.Resources>
+            </RichTextBox>
+        </AdornerDecorator>
+    </DockPanel>
+</Window>

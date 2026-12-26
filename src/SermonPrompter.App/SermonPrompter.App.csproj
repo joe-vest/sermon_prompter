@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>SermonPrompter</AssemblyName>
+    <RootNamespace>SermonPrompter.App</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseWPF>true</UseWPF>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SermonPrompter.Core\SermonPrompter.Core.csproj" />
+    <Using Include="System.IO" />
+    <InternalsVisibleTo Include="SermonPrompter.Tests" />
+  </ItemGroup>
+
+</Project>

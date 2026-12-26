@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+.vs/
+*.user
+TestResults/
+
+# Sermon content stays out of this public repo
+*.docx
+/sermons/
