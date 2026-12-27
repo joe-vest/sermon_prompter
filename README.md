@@ -1,64 +1,86 @@
 # Sermon Prompter
 
-A small Windows app for reading sermon manuscripts from a touchscreen laptop. Import from Word, make
-last-minute edits, then read in a full-screen mode that can't be changed by accident.
+A small Windows app for preaching from a touchscreen laptop. Import a manuscript from Word, make last-minute
+edits, then read it in a full-screen mode that can't be changed by accident.
 
-Needs 64-bit Windows 10 or later. Nothing else has to be installed.
+![Reading mode, with the reading guide, a slide reminder and the slide buttons](docs/images/reading.png)
 
-## Using it
+**[Read the user guide](docs/USER_GUIDE.md)** for how to use it.
 
-1. **Open / Import** a `.docx`, `.md` or `.txt` file. The app works on its own copy in `Documents\Sermons`
-   and never changes the original. Changes save by themselves.
-2. Edit as needed. **+ Slide** adds a slide reminder above the current paragraph. Select some
-   text first to use it as the slide's name.
-3. Set **Target minutes** if you want the pace bar, then press **Read** (F5).
+## Download
 
-### Slide reminders
+Get `SermonPrompter.exe` from the [latest release](https://github.com/joe-vest/sermon_prompter/releases/latest),
+copy it to the laptop and run it.
 
-Type `[SLIDE]`, `[SLIDE 4]` or `[SLIDE: John 3:16]`, in Word or in the app. On its own line it becomes a
-full-width bar in reading mode. Within a sentence it becomes a coloured label.
+The app isn't signed, so Windows may warn about an unknown app the first time. Choose **More info**, then
+**Run anyway**.
 
-### Reading mode
+## What it does
 
-| To do this | Do this |
-| --- | --- |
-| Scroll | Drag up or down |
-| Move two lines | Down / Up arrow |
-| Move most of a screen | Page Down/Up, Right/Left arrow, Space or a clicker |
-| Show or hide the controls | Tap the middle, or press Esc |
-| Leave | Hold **Hold to exit** for half a second |
+- **Imports** Word (`.docx`), markdown and plain text. It works on a copy, so the original is never changed.
+- **Edits** with bold, italic, underline, four highlight colours, headings, quotes and lists. Changes save
+  by themselves.
+- **Slide reminders** stand out in the text, so you know when to change slides.
+- **Reading mode** scrolls by touch, mouse, keyboard or clicker. The text can't be selected or edited there.
+- **A reading guide** softly highlights three lines a third of the way down the screen.
+- **A clock, timer and pace bar** show whether you're on track for your target length.
+- **Adjustable appearance:** paper, sepia, grey, dark and custom colours, plus font, size, spacing and brightness.
+- **FreeShow control:** move slides forward and back in [FreeShow](https://freeshow.app) on another computer.
+- **Picks up where you left off** if the app or laptop restarts part-way through.
 
-**Colours & text** has the background presets, custom colours, font, spacing, margins and reading guide.
-The reading guide is a softly highlighted band, three lines tall, a third of the way down the screen. Keep
-the line you're reading inside it, and the pace bar will be accurate. The bar fills with your position, and
-the tick shows where the time says you should be.
+## Requirements
 
-### Changing slides in FreeShow
+64-bit Windows 10 or later. The app is one `.exe` with everything it needs inside, so nothing has to be installed.
 
-Reading mode can move the slides in [FreeShow](https://freeshow.app) on another computer.
+## Building the app
 
-1. In FreeShow, open **Settings > Connection** and turn on **API**. Click it to set a password, which is
-   wise on a shared network.
-2. In Sermon Prompter, press **FreeShow**, enter that computer's name or IP address, and press **Test**.
-
-Two large buttons and the current slide then appear at the bottom of reading mode. A press is never sent
-twice: if the connection drops, the app says so and leaves it to you. The password is stored unencrypted in
-the settings file.
-
-### Before the service
-
-- Plug the laptop in. The app keeps the screen awake, but can't help with a flat battery.
-- Turn on Focus Assist so notifications don't pop up.
-- Open the sermon and check the size and colours in the room's light.
-
-## Building
-
-Needs the .NET 10 SDK.
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
-dotnet test       # UI tests briefly open full-screen windows
-./publish.ps1     # creates publish\SermonPrompter.exe
+git clone https://github.com/joe-vest/sermon_prompter.git
+cd sermon_prompter
+./publish.ps1
 ```
 
-Settings, including your place in each sermon, are in `%AppData%\SermonPrompter`. Set `SERMONPROMPTER_HOME`
-to a folder to keep sermons and settings there instead.
+This creates `publish\SermonPrompter.exe` (about 61 MB). Copy that one file to the laptop and run it.
+
+## Where things are kept
+
+| What | Where |
+| --- | --- |
+| Sermons, as markdown | `Documents\Sermons` |
+| Settings, and your place in each sermon | `%AppData%\SermonPrompter\settings.json` |
+| Error log, if anything goes wrong | `%AppData%\SermonPrompter\errors.log` |
+
+The FreeShow password is stored unencrypted in the settings file, so don't reuse an important one.
+
+Set the `SERMONPROMPTER_HOME` environment variable to a folder to keep all of this there instead. That's handy
+for testing.
+
+## Development
+
+```powershell
+dotnet test                      # UI tests briefly open full-screen windows
+dotnet format
+dotnet build -warnaserror
+```
+
+| Folder | Contents |
+| --- | --- |
+| `src/SermonPrompter.Core` | Sermon model, Word and markdown conversion, pacing, colours, settings and the FreeShow client. No UI. |
+| `src/SermonPrompter.App` | The WPF app: editor, reading mode and FreeShow setup |
+| `tests/SermonPrompter.Tests` | xUnit tests, including UI, touch and a stand-in FreeShow server |
+
+Imports, the editor and saved files all pass through one model, `SermonDocument`, so a new format or feature
+only has to support that.
+
+Sermons are saved as ordinary markdown. Underline is `<u>`, yellow highlight is `==text==`, and other highlights
+are `<mark class="green">`, with `pink` and `blue` as the alternatives.
+
+Built with [Markdig](https://github.com/xoofx/markdig) and the
+[Open XML SDK](https://github.com/dotnet/Open-XML-SDK).
+
+## License
+
+[MIT](LICENSE). The libraries inside the `.exe` have their own licenses, listed in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

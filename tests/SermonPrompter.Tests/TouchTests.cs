@@ -25,7 +25,8 @@ internal sealed class Finger : TouchDevice
     public override TouchPointCollection GetIntermediateTouchPoints(IInputElement relativeTo) => [];
 }
 
-public sealed class TouchTests(UiThread ui) : IClassFixture<UiThread>
+[Collection("UI")]
+public sealed class TouchTests(UiThread ui)
 {
     [Fact]
     public void DragsScrollAndOnlyMiddleTapsOpenTheControls() => ui.Run(() =>

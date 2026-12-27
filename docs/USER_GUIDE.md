@@ -1,0 +1,223 @@
+# Sermon Prompter user guide
+
+- [Quick start](#quick-start)
+- [Opening and importing](#opening-and-importing)
+- [Editing](#editing)
+- [Slide reminders](#slide-reminders)
+- [Reading mode](#reading-mode)
+- [Timer and pace bar](#timer-and-pace-bar)
+- [Colours and text](#colours-and-text)
+- [Changing slides in FreeShow](#changing-slides-in-freeshow)
+- [Before the service](#before-the-service)
+- [If something goes wrong](#if-something-goes-wrong)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+
+## Quick start
+
+1. Download `SermonPrompter.exe` from the
+   [latest release](https://github.com/joe-vest/sermon_prompter/releases/latest), copy it to the laptop and
+   double-click it. There's nothing to install.
+2. Press **Open / Import** and choose your Word document.
+3. Type your sermon length in **Target minutes**, if you want help with pacing.
+4. Press **▶ Read**.
+5. Drag up to scroll. Tap **▶ Start timer** when you begin.
+6. To leave, tap the middle of the screen, then hold **Hold to exit** for half a second.
+
+## Opening and importing
+
+Press **Open / Import** and choose a Word (`.docx`), markdown (`.md`) or text (`.txt`) file.
+
+The app makes its own copy in `Documents\Sermons` and never changes your original. This also means later changes
+to the Word file don't appear in the app. Import it again to get them; you'll get a second copy, such as
+"Grace (2)", and your earlier one is kept.
+
+Word imports keep headings, bold, italic, underline, highlights and lists. Fonts, sizes and text colours aren't
+kept, because reading mode has its own. If something else was left out, such as images, footnotes or comments,
+a yellow message says so. Tables become plain text.
+
+To reopen a sermon, press **Open / Import** and pick it from the `Sermons` folder. The app opens your last sermon
+when it starts.
+
+## Editing
+
+![The editor](images/editor.png)
+
+| Button | What it does |
+| --- | --- |
+| **B**, *I*, U | Bold, italic, underline |
+| Coloured squares | Highlight the selected text. **✕** removes a highlight. |
+| **Title**, **Heading**, **Quote**, **Body** | Set the style of the current paragraph |
+| **• List** | Turn bullets on or off |
+| **＋ Slide** | Add a slide reminder |
+| **↶** **↷** | Undo and redo |
+| **Find** | Search the sermon |
+
+**Saving is automatic**, about two seconds after you stop typing. The bottom right corner shows when it last saved.
+
+To rename a sermon, change the name in the **Sermon** box at the bottom and press Enter.
+
+## Slide reminders
+
+A slide reminder is a bright bar in your text that tells you to change the slide.
+
+- Press **＋ Slide** to add one above the current paragraph, then type its name.
+- To name it quickly, select some text first. The text stays where it is and also becomes the slide's name.
+- You can also type reminders yourself, in Word or in the app: `[SLIDE]`, `[SLIDE 4]` or `[SLIDE: John 3:16]`.
+
+On its own line, a reminder becomes a full-width bar. In the middle of a sentence, it becomes a coloured label.
+
+Reminders are only for you. They don't change the slides in FreeShow.
+
+## Reading mode
+
+![Reading mode](images/reading.png)
+
+Press **▶ Read** or F5. The text can't be selected or edited here, and the screen stays awake.
+
+| To do this | Do this |
+| --- | --- |
+| Scroll | Drag up or down, anywhere on the text |
+| Show or hide the controls | Tap the middle of the screen, or press Esc |
+| Move two lines | Up or Down arrow. Hold to keep going. |
+| Move most of a screen | Page Up or Page Down, Left or Right arrow, Space, or a clicker |
+| Leave | Show the controls, then hold **Hold to exit** for half a second |
+
+Taps near the left and right edges do nothing, so your hands can rest there.
+
+**The reading guide** is the softly highlighted band, three lines tall. Keep the lines you're reading inside it.
+Your eyes stay in one place, and the pace bar stays accurate.
+
+**Your place is remembered.** If you leave or the laptop restarts, press **Read** again and choose **Resume where
+I left off** or **Start from the beginning**. Starting from the beginning also resets the timer.
+
+## Timer and pace bar
+
+The bottom right corner shows the clock and timer. Tap **▶ Start timer** when you begin. To pause or reset it,
+tap the middle of the screen for the controls. Reset has to be held for half a second.
+
+The pace bar appears when you've set a target length and started the timer. Set the target with **Target minutes**
+in the editor, or with **−** and **+** in the reading controls.
+
+- **The coloured bar** is how far through the sermon you are, counted in words.
+- **The tick mark** is where you should be by now.
+- **The label** says how you're doing: "on pace", "3 min behind" or "2 min ahead".
+
+If the bar hasn't reached the tick, you're behind. If it's past the tick, you're ahead. The bar turns amber when
+you're behind and blue when you're ahead. It gives no verdict in the first two minutes.
+
+## Colours and text
+
+![The reading controls and the Colours & text panel](images/appearance.png)
+
+In reading mode, tap the middle of the screen. **A−** and **A+** change the text size, and **Brightness** dims or
+lifts the whole page. Changing the size keeps your place.
+
+Press **Colours & text** for the rest:
+
+- **Backgrounds:** White, Paper, Sepia, Light grey, Dark grey and Black.
+- **Font, line spacing and side margins.**
+- **Hide guide** or **Show guide** for the highlighted band.
+- **Custom colours:** choose **Background** or **Text**, move the sliders, then type a name and press **Save**.
+  A warning appears if the text would be hard to read.
+
+Your choices are remembered and used for every sermon.
+
+## Changing slides in FreeShow
+
+If your slides run in [FreeShow](https://freeshow.app) on another computer, you can move them forward and back from
+reading mode. Both computers must be on the same network.
+
+### Set it up once
+
+**On the FreeShow computer:**
+
+1. Open **Settings > Connection** and turn on **API**.
+2. Click **API**, open its options and set a password. This is wise on a shared network. Don't reuse an important
+   password, because Sermon Prompter stores it unencrypted.
+3. If Windows asks whether to allow FreeShow on the network, allow it.
+
+**On the laptop:**
+
+1. In the editor, press **FreeShow**.
+
+   ![FreeShow setup](images/freeshow-setup.png)
+
+2. Enter the FreeShow computer's name or IP address, and the password. To find the IP address, open Command Prompt
+   on that computer, type `ipconfig` and look for **IPv4 Address**. The name is often more dependable, because IP
+   addresses can change.
+3. Press **Test**. It should say "Connected".
+4. Press **Save**.
+
+To remove the slide buttons later, clear the address and press **Save**.
+
+### Use it
+
+**◀ Slide** and **Slide ▶** appear at the bottom left of reading mode. Beside them is the current slide: its number,
+its group name if it has one, and its first line of text. It also updates when someone changes the slide at the
+other computer.
+
+| Message | What it means |
+| --- | --- |
+| **(didn't change)** | FreeShow got the press but the slide stayed the same. You may be at the first or last slide, or FreeShow's output may be locked. |
+| **Can't reach FreeShow** | The connection was lost. The app keeps trying to reconnect. |
+| **Check the slide before pressing again** | The press may or may not have arrived. Look at the screen first, so you don't skip a slide. |
+| **Wrong FreeShow password** | Correct the password in the FreeShow setup window. |
+
+At the last slide, pressing **Slide ▶** may move FreeShow on to the next item in its project.
+
+## Before the service
+
+- [ ] Plug the laptop in. The app keeps the screen on, but it can't help with a flat battery.
+- [ ] Turn on Focus Assist (Do Not Disturb in Windows 11) so notifications don't appear.
+- [ ] Open the right sermon and check the target minutes.
+- [ ] Press **Read**, then check the text size and colours in the room's light.
+- [ ] If you use FreeShow, press **Slide ▶** and **◀ Slide** once and watch the screen.
+- [ ] Go back to the start of the sermon and check the timer isn't already running.
+
+## If something goes wrong
+
+**The app closed, or the laptop restarted.** Open it again. It loads your last sermon; press **Read**, then
+**Resume where I left off**. A running timer keeps counting while the app is closed.
+
+**I edited something by mistake.** Press **↶** to undo. If you've closed the app since, look in `Documents\Sermons`
+for a file ending in `.md.bak`. It's the sermon as it was before your most recent round of edits. To use it, copy
+it somewhere else, remove `.bak` from the end of its name, then import it.
+
+**It says "NOT SAVED - will retry".** The app couldn't write the file, perhaps because the disk is full or another
+program has the file open. Keep the app open until it says "Saved".
+
+**There's no pace bar.** It needs a target length and a started timer.
+
+**The FreeShow test fails.** Check these in order:
+
+1. FreeShow is open, and its API is turned on.
+2. The address and password are right. If the name doesn't work, try the IP address.
+3. Both computers are on the same network. Guest Wi-Fi often stops devices from reaching each other.
+4. Windows Firewall on the FreeShow computer allows FreeShow. On Windows, this is set separately for private and
+   public networks.
+5. If you changed FreeShow's port, add it to the address, like `192.168.1.20:5505`.
+
+**Windows warns about an unknown app.** The app isn't signed by a registered publisher. If you
+downloaded it from this project's releases page, choose **More info**, then **Run anyway**.
+
+**To update the app,** close it and replace `SermonPrompter.exe` with the new one. Your sermons and settings are
+stored separately, so they stay.
+
+## Keyboard shortcuts
+
+| Editor | |
+| --- | --- |
+| Ctrl+O | Open or import |
+| Ctrl+S | Save now |
+| Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
+| Ctrl+L | Add a slide reminder |
+| Ctrl+F | Find |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| F5 | Reading mode |
+
+| Reading mode | |
+| --- | --- |
+| Down, Up | Two lines forward or back |
+| Page Down, Right, Space, Enter | Most of a screen forward |
+| Page Up, Left, Backspace, Shift+Space | Most of a screen back |
+| Esc | Show or hide the controls |

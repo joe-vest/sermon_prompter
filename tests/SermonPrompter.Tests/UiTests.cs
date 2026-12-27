@@ -44,7 +44,11 @@ public sealed class UiThread
     }
 }
 
-public sealed class UiTests(UiThread ui) : IClassFixture<UiThread>, IDisposable
+[CollectionDefinition("UI")]
+public sealed class UiCollection : ICollectionFixture<UiThread>;
+
+[Collection("UI")]
+public sealed class UiTests(UiThread ui) : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("sermon-ui").FullName;
     public void Dispose() => Directory.Delete(_folder, true);
