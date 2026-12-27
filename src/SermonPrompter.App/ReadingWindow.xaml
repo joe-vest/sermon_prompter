@@ -34,19 +34,36 @@
         <Grid Grid.Row="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="6" />
+                <RowDefinition Height="18" />
             </Grid.RowDefinitions>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,2,16,4" TextElement.FontSize="19"
-                        TextElement.Foreground="{DynamicResource PaceNeutral}">
-                <TextBlock x:Name="PaceText" VerticalAlignment="Center" Margin="0,0,24,0" />
-                <Button x:Name="QuickStart" Content="▶ Start timer" Click="Timer_Click" Padding="12,0" MinHeight="36" Margin="0,0,18,0"
-                        Background="Transparent" Foreground="{DynamicResource PaceNeutral}" BorderBrush="{DynamicResource PaceNeutral}" />
-                <TextBlock x:Name="ElapsedText" VerticalAlignment="Center" Margin="0,0,24,0" />
-                <TextBlock x:Name="ClockText" VerticalAlignment="Center" />
-            </StackPanel>
+            <DockPanel TextElement.FontSize="19" TextElement.Foreground="{DynamicResource PaceNeutral}">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,2,16,4">
+                    <TextBlock x:Name="PaceText" VerticalAlignment="Center" Margin="0,0,24,0" />
+                    <Button x:Name="QuickStart" Content="▶ Start timer" Click="Timer_Click" Padding="12,0" MinHeight="36" Margin="0,0,18,0"
+                            Background="Transparent" Foreground="{DynamicResource PaceNeutral}" BorderBrush="{DynamicResource PaceNeutral}" />
+                    <TextBlock x:Name="ElapsedText" VerticalAlignment="Center" Margin="0,0,24,0" />
+                    <TextBlock x:Name="ClockText" VerticalAlignment="Center" />
+                </StackPanel>
+                <DockPanel x:Name="SlideBar" Margin="12,6,0,8" Visibility="Collapsed">
+                    <DockPanel.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource ToolButton}">
+                            <Setter Property="MinWidth" Value="150" />
+                            <Setter Property="MinHeight" Value="64" />
+                            <Setter Property="FontSize" Value="21" />
+                            <Setter Property="Margin" Value="0,0,14,0" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource PaceNeutral}" />
+                        </Style>
+                    </DockPanel.Resources>
+                    <Button x:Name="BackSlide" Content="◀  Slide" Click="Slide_Click" />
+                    <Button x:Name="NextSlide" Content="Slide  ▶" Click="Slide_Click" />
+                    <TextBlock x:Name="SlideText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </DockPanel>
             <Grid x:Name="PaceBar" Grid.Row="1">
                 <Rectangle x:Name="PaceFill" HorizontalAlignment="Left" Fill="{DynamicResource PaceNeutral}" />
-                <Rectangle x:Name="PaceTick" HorizontalAlignment="Left" Width="5" Fill="{DynamicResource Ink}" />
+                <Rectangle x:Name="PaceTick" HorizontalAlignment="Left" Width="8" Fill="{DynamicResource Ink}" />
             </Grid>
         </Grid>
 

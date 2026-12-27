@@ -86,6 +86,9 @@ public sealed class AppSettings
     public double Brightness { get; set; }
     public ReadingTheme Theme { get; set; } = ReadingTheme.Presets[1];
     public List<ReadingTheme> CustomThemes { get; set; } = [];
+    /// <summary>Empty when FreeShow isn't used, which hides the slide buttons.</summary>
+    public string FreeShowAddress { get; set; } = "";
+    public string FreeShowPassword { get; set; } = "";
     public Dictionary<string, SermonState> Sermons { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -111,6 +114,8 @@ public sealed class AppSettings
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Options) ?? new();
             settings.Sermons = new(settings.Sermons, StringComparer.OrdinalIgnoreCase);
             foreach (var theme in settings.CustomThemes.Append(settings.Theme)) { Rgb.Parse(theme.Background); Rgb.Parse(theme.Text); }
+            settings.FreeShowAddress ??= "";
+            settings.FreeShowPassword ??= "";
             settings.FontSize = Math.Clamp(settings.FontSize, 16, 120);
             settings.LineSpacing = Math.Clamp(settings.LineSpacing, 1, 2.5);
             settings.MarginPercent = Math.Clamp(settings.MarginPercent, 2, 30);

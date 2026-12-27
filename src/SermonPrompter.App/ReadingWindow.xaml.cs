@@ -25,6 +25,11 @@ public partial class ReadingWindow : Window
     private readonly Action _save;
     private readonly List<(FrameworkElement Element, TextBlock[] Texts, double Scale, int Words)> _blocks = [];
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _slidePoll = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly FreeShowRemote? _remote;
+    private SlideInfo? _slide;
+    private int _slideTurn;
+    private bool _slideBusy;
     private ScreenAwake? _awake;
     private ReadingLayout? _layout;
     private ReadingAnchor _anchor;
@@ -48,6 +53,14 @@ public partial class ReadingWindow : Window
             ResumePrompt.Visibility = Visibility.Visible;
         }
 
+        if (FreeShowRemote.ParseAddress(settings.FreeShowAddress) is { } address)
+        {
+            _remote = new FreeShowRemote(address, settings.FreeShowPassword);
+            SlideBar.Visibility = Visibility.Visible;
+            ShowSlideStatus("Connecting to FreeShow…");
+            _slidePoll.Tick += PollSlide;
+        }
+
         ApplyTheme();
         ApplyText();
         ApplyBrightness();
@@ -63,11 +76,15 @@ public partial class ReadingWindow : Window
             WindowState = WindowState.Maximized;
             _awake = new ScreenAwake();
             _clock.Start();
+            if (_remote != null) { _slidePoll.Start(); PollSlide(null, EventArgs.Empty); }
             if (_state.HasProgress) ResumeText.Text = DescribeProgress();
         };
         Closed += (_, _) =>
         {
             _clock.Stop();
+            _slidePoll.Stop();
+            _slideTurn++;
+            _remote?.Dispose();
             _awake?.Dispose();
             StopAnimation();
             SaveProgress();
@@ -521,6 +538,77 @@ public partial class ReadingWindow : Window
         if (!_animating) return;
         _animating = false;
         CompositionTarget.Rendering -= Animate;
+    }
+
+    // ---- FreeShow slides ----
+
+    private async void Slide_Click(object sender, RoutedEventArgs e)
+    {
+        // Each press is one turn. A newer press, or closing the window, makes older replies irrelevant.
+        int turn = ++_slideTurn;
+        var before = _slide;
+        BackSlide.IsEnabled = NextSlide.IsEnabled = false;
+        _slideBusy = true;
+        try
+        {
+            await _remote!.MoveAsync(next: sender == NextSlide);
+            BackSlide.IsEnabled = NextSlide.IsEnabled = true;
+            // FreeShow doesn't say whether anything moved, so look at what it's showing.
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                await Task.Delay(120);
+                if (turn != _slideTurn) return;
+                var now = await _remote.GetSlideAsync();
+                if (turn != _slideTurn) return;
+                ShowSlide(now);
+                if (now?.Key != before?.Key) return;
+            }
+            ShowSlideStatus($"{SlideText.Text}  (didn't change)");
+        }
+        catch (FreeShowException error)
+        {
+            // The step may still have arrived, so never send it again without being asked.
+            if (turn == _slideTurn) ShowSlideStatus($"{error.Message}. Check the slide before pressing again.", problem: true);
+        }
+        finally
+        {
+            BackSlide.IsEnabled = NextSlide.IsEnabled = true;
+            if (turn == _slideTurn)
+            {
+                _slideBusy = false;
+                // Leave the result on screen for a full interval.
+                if (IsLoaded) { _slidePoll.Stop(); _slidePoll.Start(); }
+            }
+        }
+    }
+
+    private async void PollSlide(object? sender, EventArgs e)
+    {
+        if (_slideBusy) return;
+        int turn = _slideTurn;
+        _slidePoll.Stop();
+        try
+        {
+            var now = await _remote!.GetSlideAsync();
+            if (turn == _slideTurn) ShowSlide(now);
+        }
+        catch (FreeShowException error)
+        {
+            if (turn == _slideTurn) ShowSlideStatus(error.Message, problem: true);
+        }
+        if (turn == _slideTurn) _slidePoll.Start();
+    }
+
+    private void ShowSlide(SlideInfo? slide)
+    {
+        _slide = slide;
+        ShowSlideStatus(slide == null ? "No slide showing" : slide.Label.Length > 0 ? slide.Label : "Slide showing");
+    }
+
+    private void ShowSlideStatus(string text, bool problem = false)
+    {
+        SlideText.Text = text;
+        SlideText.SetResourceReference(TextBlock.ForegroundProperty, problem ? "PaceBehind" : "PaceNeutral");
     }
 
     // ---- Timer and pace ----

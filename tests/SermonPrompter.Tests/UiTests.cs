@@ -260,6 +260,73 @@ public sealed class UiTests(UiThread ui) : IClassFixture<UiThread>, IDisposable
     });
 
     [Fact]
+    public void ReadingControlsFreeShow() => ui.Run(() =>
+    {
+        var plain = Open(Sermon(), new AppSettings(), new SermonState());
+        Assert.Equal(Visibility.Collapsed, Named<DockPanel>(plain, "SlideBar").Visibility);
+        plain.Close();
+
+        using var server = new FakeFreeShow();
+        var state = new SermonState { TargetMinutes = 30, Timer = new SermonTimer { Accumulated = TimeSpan.FromMinutes(5) } };
+        var window = Open(Sermon(), new AppSettings { FreeShowAddress = server.Address }, state);
+        Named<Grid>(window, "ResumePrompt").Visibility = Visibility.Collapsed;
+        var next = Named<Button>(window, "NextSlide");
+        var text = Named<TextBlock>(window, "SlideText");
+        UiThread.Wait(600);
+        Assert.StartsWith("Slide 1", text.Text);
+
+        double offset = window.Offset;
+        Click(next);
+        Assert.False(next.IsEnabled);
+        UiThread.Wait(700);
+        Assert.True(next.IsEnabled);
+        Assert.Equal("Slide 2  ·  that saved a wretch", text.Text);
+        Click(Named<Button>(window, "BackSlide"));
+        UiThread.Wait(700);
+        Assert.StartsWith("Slide 1", text.Text);
+        Assert.Equal(offset, window.Offset);
+        Shoot(window, "freeshow");
+
+        server.Locked = true;
+        Click(next);
+        UiThread.Wait(1300);
+        Assert.EndsWith("(didn't change)", text.Text);
+
+        // Someone at the other computer moves the slides.
+        server.Index = 2;
+        UiThread.Wait(2600);
+        Assert.Equal("Slide 3", text.Text);
+
+        server.DropMoves = true;
+        Click(next);
+        UiThread.Wait(500);
+        Assert.Contains("before pressing again", text.Text);
+        Assert.True(next.IsEnabled);
+        Assert.Equal(4, server.Moves);
+        window.Close();
+        UiThread.Wait(300);
+    });
+
+    [Fact]
+    public void FreeShowSetupTestsAndSaves() => ui.Run(() =>
+    {
+        using var server = new FakeFreeShow();
+        var settings = new AppSettings();
+        var window = new FreeShowWindow(settings) { ShowActivated = false };
+        window.Show();
+        var result = Named<TextBlock>(window, "Result");
+        Click(Named<Button>(window, "TestButton"));
+        Assert.StartsWith("Enter a computer", result.Text);
+        Named<TextBox>(window, "AddressBox").Text = server.Address;
+        Click(Named<Button>(window, "TestButton"));
+        UiThread.Wait(700);
+        Assert.StartsWith("Connected. Now showing: Slide 1", result.Text);
+        Shoot(window, "freeshow-setup");
+        window.Close();
+        Assert.Equal("", settings.FreeShowAddress);
+    });
+
+    [Fact]
     public void EveryThemeRenders() => ui.Run(() =>
     {
         var custom = new ReadingTheme("Mine", "#1B2A3A", "#D8E6C8");

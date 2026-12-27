@@ -30,8 +30,20 @@ full-width bar in reading mode. Within a sentence it becomes a coloured label.
 
 **Colours & text** has the background presets, custom colours, font, spacing, margins and reading guide.
 The reading guide is a softly highlighted band, three lines tall, a third of the way down the screen. Keep
-the line you're reading inside it, and the pace bar will be accurate. The bar fills with your position, and the tick shows where the time says
-you should be.
+the line you're reading inside it, and the pace bar will be accurate. The bar fills with your position, and
+the tick shows where the time says you should be.
+
+### Changing slides in FreeShow
+
+Reading mode can move the slides in [FreeShow](https://freeshow.app) on another computer.
+
+1. In FreeShow, open **Settings > Connection** and turn on **API**. Click it to set a password, which is
+   wise on a shared network.
+2. In Sermon Prompter, press **FreeShow**, enter that computer's name or IP address, and press **Test**.
+
+Two large buttons and the current slide then appear at the bottom of reading mode. A press is never sent
+twice: if the connection drops, the app says so and leaves it to you. The password is stored unencrypted in
+the settings file.
 
 ### Before the service
 
