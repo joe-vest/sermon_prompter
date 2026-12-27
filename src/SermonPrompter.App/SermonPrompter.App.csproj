@@ -4,7 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>SermonPrompter</AssemblyName>
-    <Version>1.0.0</Version>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <Version>1.0.1</Version>
     <Copyright>Copyright (c) 2026 Joe Vest</Copyright>
     <RootNamespace>SermonPrompter.App</RootNamespace>
     <Nullable>enable</Nullable>

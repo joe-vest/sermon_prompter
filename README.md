@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" alt="" width="96">
+
 # Sermon Prompter
 
 A small Windows app for preaching from a touchscreen laptop. Import a manuscript from Word, make last-minute
