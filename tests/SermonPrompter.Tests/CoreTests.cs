@@ -91,6 +91,7 @@ public sealed class CoreTests : IDisposable
             var palette = new AccentPalette(theme);
             var background = Rgb.Parse(theme.Background);
             Assert.False(theme.IsLowContrast, theme.Name);
+            Assert.True(Rgb.Contrast(palette.GuideBand, Rgb.Parse(theme.Text)) >= 7, theme.Name);
             Assert.True(Rgb.Contrast(palette.SlideBackground, palette.SlideText) >= 4.5, theme.Name);
             foreach (var accent in new[] { palette.SlideBackground, palette.Guide, palette.PaceNeutral, palette.PaceBehind, palette.PaceAhead })
                 Assert.True(Rgb.Contrast(accent, background) >= 3, $"{theme.Name} {accent}");

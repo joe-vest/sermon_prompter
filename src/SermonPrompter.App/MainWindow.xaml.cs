@@ -303,23 +303,36 @@ public partial class MainWindow : Window
 
     private void Slide_Click(object sender, RoutedEventArgs e)
     {
-        const string text = "[SLIDE: ]";
+        string text = SlideTag.Create(Editor.Selection.Text);
         Editor.BeginChange();
         try
         {
-            var current = Editor.CaretPosition.Paragraph;
             var slide = new Paragraph(new Run(text));
-            // Inside a list, place the tag after the whole list so it gets a line of its own.
-            System.Windows.Documents.Block? anchor = current;
-            while (anchor?.Parent is ListItem item) anchor = item.List;
-            if (anchor != null) anchor.SiblingBlocks!.InsertAfter(anchor, slide);
+            if (BlockForSlide(Editor.Selection.Start.Paragraph) is { } next) next.SiblingBlocks!.InsertBefore(next, slide);
             else Editor.Document.Blocks.Add(slide);
-            if (current != null && current == anchor && new TextRange(current.ContentStart, current.ContentEnd).IsEmpty)
-                current.SiblingBlocks!.Remove(current);
             Editor.CaretPosition = ((Run)slide.Inlines.FirstInline).ContentStart.GetPositionAtOffset(text.Length - 1)!;
         }
         finally { Editor.EndChange(); }
         Editor.Focus();
+    }
+
+    /// <summary>The block a slide tag should go above. Part-way down a list, this splits the list at the current item.</summary>
+    private static System.Windows.Documents.Block? BlockForSlide(Paragraph? current)
+    {
+        System.Windows.Documents.Block? block = current;
+        ListItem? item = null;
+        while (block?.Parent is ListItem parent) (item, block) = (parent, parent.List);
+        if (item?.PreviousListItem == null || block is not List list) return block;
+
+        var moving = list.ListItems.SkipWhile(i => i != item).ToList();
+        var rest = new List { MarkerStyle = list.MarkerStyle, StartIndex = list.StartIndex + list.ListItems.Count - moving.Count };
+        foreach (var moved in moving)
+        {
+            list.ListItems.Remove(moved);
+            rest.ListItems.Add(moved);
+        }
+        list.SiblingBlocks!.InsertAfter(list, rest);
+        return rest;
     }
 
     /// <summary>Rich pastes pass through the sermon model, so only supported formatting arrives.</summary>

@@ -9,7 +9,8 @@ Needs 64-bit Windows 10 or later. Nothing else has to be installed.
 
 1. **Open / Import** a `.docx`, `.md` or `.txt` file. The app works on its own copy in `Documents\Sermons`
    and never changes the original. Changes save by themselves.
-2. Edit as needed. **+ Slide** adds a slide reminder.
+2. Edit as needed. **+ Slide** adds a slide reminder above the current paragraph. Select some
+   text first to use it as the slide's name.
 3. Set **Target minutes** if you want the pace bar, then press **Read** (F5).
 
 ### Slide reminders
@@ -22,13 +23,14 @@ full-width bar in reading mode. Within a sentence it becomes a coloured label.
 | To do this | Do this |
 | --- | --- |
 | Scroll | Drag up or down |
-| Next / previous screen | Tap the right / left edge, or use Page Down/Up, arrows, Space or a clicker |
+| Move two lines | Down / Up arrow |
+| Move most of a screen | Page Down/Up, Right/Left arrow, Space or a clicker |
 | Show or hide the controls | Tap the middle, or press Esc |
 | Leave | Hold **Hold to exit** for half a second |
 
 **Colours & text** has the background presets, custom colours, font, spacing, margins and reading guide.
-The arrows at the screen edges mark the reading guide: keep the line you're reading level with them, and
-the pace bar will be accurate. The bar fills with your position, and the tick shows where the time says
+The reading guide is a softly highlighted band, three lines tall, a third of the way down the screen. Keep
+the line you're reading inside it, and the pace bar will be accurate. The bar fills with your position, and the tick shows where the time says
 you should be.
 
 ### Before the service

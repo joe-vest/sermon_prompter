@@ -14,7 +14,7 @@ namespace SermonPrompter.App;
 /// <summary>Full-screen, read-only view. Its text is plain TextBlocks, so there is nothing to select or edit.</summary>
 public partial class ReadingWindow : Window
 {
-    private const double GuideHeight = 0.3, PageStep = 0.8, EdgeZone = 0.18;
+    private const double GuideHeight = 0.3, PageStep = 0.8, ArrowLines = 2, GuideLines = 3, EdgeZone = 0.18;
     private const double TapDistance = 14;
     private static readonly TimeSpan TapTime = TimeSpan.FromMilliseconds(450), GlideGap = TimeSpan.FromMilliseconds(120);
     private static readonly string[] Fonts = ["Segoe UI", "Calibri", "Verdana", "Tahoma", "Arial", "Georgia", "Cambria", "Constantia", "Times New Roman"];
@@ -77,8 +77,21 @@ public partial class ReadingWindow : Window
         ManipulationBoundaryFeedback += (_, e) => e.Handled = true;
         Scroller.PreviewTouchDown += (_, e) => PressStarted(e.TouchDevice.Id, e.GetTouchPoint(Scroller).Position);
         Scroller.PreviewTouchUp += (_, e) => PressEnded(e.TouchDevice.Id, e.GetTouchPoint(Scroller).Position);
-        Scroller.PreviewMouseLeftButtonDown += (_, e) => { if (e.StylusDevice == null) PressStarted(-1, e.GetPosition(Scroller)); };
-        Scroller.PreviewMouseLeftButtonUp += (_, e) => { if (e.StylusDevice == null) PressEnded(-1, e.GetPosition(Scroller)); };
+        // A mouse or pen can drag too. This also covers touchscreens that Windows reports as a mouse.
+        Scroller.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (IsTouch(e)) return;
+            PressStarted(MouseId, e.GetPosition(Scroller));
+            Scroller.CaptureMouse();
+        };
+        Scroller.PreviewMouseMove += (_, e) => { if (!IsTouch(e)) MouseDragged(e.GetPosition(Scroller)); };
+        Scroller.PreviewMouseLeftButtonUp += (_, e) =>
+        {
+            if (IsTouch(e)) return;
+            PressEnded(MouseId, e.GetPosition(Scroller));
+            Scroller.ReleaseMouseCapture();
+        };
+        Scroller.LostMouseCapture += (_, _) => _presses.Remove(MouseId);
         Scroller.PreviewMouseWheel += (_, _) => StopAnimation();
         PreviewKeyDown += OnKey;
     }
@@ -176,6 +189,7 @@ public partial class ReadingWindow : Window
         Resources["SlideBackground"] = palette.SlideBackground.Brush();
         Resources["SlideText"] = palette.SlideText.Brush();
         Resources["Guide"] = palette.Guide.Brush();
+        Resources["GuideBand"] = palette.GuideBand.Brush();
         Resources["PaceNeutral"] = palette.PaceNeutral.Brush();
         Resources["PaceBehind"] = palette.PaceBehind.Brush();
         Resources["PaceAhead"] = palette.PaceAhead.Brush();
@@ -217,10 +231,10 @@ public partial class ReadingWindow : Window
         // equals the distance into the text at the guide, which the position code relies on.
         double side = Math.Max(24, Scroller.ActualWidth * _settings.MarginPercent / 100);
         Content1.Margin = new Thickness(side, GuideY, side, Math.Max(0, Scroller.ActualHeight - GuideY));
-        double line = _settings.FontSize * _settings.LineSpacing / 2;
-        Canvas.SetTop(GuideLeft, GuideY + line);
-        Canvas.SetTop(GuideRight, GuideY + line);
-        Canvas.SetLeft(GuideRight, Scroller.ActualWidth);
+        // The line at the guide is the middle one of the band, so the first and last lines both land inside it.
+        double line = _settings.FontSize * _settings.LineSpacing;
+        Guide.Height = line * GuideLines;
+        Guide.Margin = new Thickness(0, GuideY + (line - Guide.Height) / 2, 0, 0);
         Guide.Visibility = _settings.ShowGuide ? Visibility.Visible : Visibility.Collapsed;
         Appearance.MaxHeight = Math.Max(120, Scroller.ActualHeight - Controls.ActualHeight - 8);
     }
@@ -410,18 +424,34 @@ public partial class ReadingWindow : Window
     private readonly Dictionary<int, (Point Start, long Time, bool CanTap)> _presses = [];
     private long _lastMoved;
 
-    private void PressStarted(int id, Point position)
+    private const int MouseId = -1;
+    private double _dragOffset;
+
+    // Touches also arrive as mouse events; those are already handled as touches.
+    private static bool IsTouch(MouseEventArgs e) => e.StylusDevice?.TabletDevice?.Type == TabletDeviceType.Touch;
+
+    internal void MouseDragged(Point position)
     {
+        if (!_presses.TryGetValue(MouseId, out var press)) return;
+        double moved = position.Y - press.Start.Y;
+        if (press.CanTap && Math.Abs(moved) <= TapDistance) return;
+        _presses[MouseId] = press with { CanTap = false };
+        Scroller.ScrollToVerticalOffset(_dragOffset - moved);
+    }
+
+    internal void PressStarted(int id, Point position)
+    {
+        if (id == MouseId) _dragOffset = Scroller.VerticalOffset;
         // Touching the screen to stop a glide must not count as a tap, and nor must a second finger.
         bool gliding = _animating || (_lastMoved != 0 && Stopwatch.GetElapsedTime(_lastMoved) < GlideGap);
         StopAnimation();
         bool alone = _presses.Count == 0;
         if (!alone)
             foreach (int other in _presses.Keys.ToList()) _presses[other] = _presses[other] with { CanTap = false };
-        _presses[id] = (position, Stopwatch.GetTimestamp(), alone && (!gliding || id == -1));
+        _presses[id] = (position, Stopwatch.GetTimestamp(), alone && (!gliding || id == MouseId));
     }
 
-    private void PressEnded(int id, Point position)
+    internal void PressEnded(int id, Point position)
     {
         if (!_presses.Remove(id, out var press) || !press.CanTap) return;
         if ((position - press.Start).Length > TapDistance || Stopwatch.GetElapsedTime(press.Time) > TapTime) return;
@@ -431,11 +461,8 @@ public partial class ReadingWindow : Window
     internal void Tap(Point position)
     {
         double across = position.X / Scroller.ActualWidth;
-        // While the controls are open, a tap on the text only closes them.
-        if (Controls.Visibility == Visibility.Visible) ToggleControls();
-        else if (across > 1 - EdgeZone) MovePage(1);
-        else if (across < EdgeZone) MovePage(-1);
-        else ToggleControls();
+        // Hands rest and start drags near the edges, so a touch there never opens the controls.
+        if (Controls.Visibility == Visibility.Visible || across is >= EdgeZone and <= 1 - EdgeZone) ToggleControls();
     }
 
     private void OnKey(object sender, KeyEventArgs e)
@@ -447,13 +474,20 @@ public partial class ReadingWindow : Window
         }
         if (e.Key == Key.System) return;
         e.Handled = true;
-        if (ResumePrompt.Visibility == Visibility.Visible || e.IsRepeat) return;
+        if (ResumePrompt.Visibility == Visibility.Visible) return;
+        double lines = ArrowLines * _settings.FontSize * _settings.LineSpacing;
+        if (e.Key is Key.Down or Key.Up)
+        {
+            MoveBy(e.Key == Key.Down ? lines : -lines);
+            return;
+        }
+        if (e.IsRepeat) return;
         bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         switch (e.Key)
         {
             case Key.Space when shift: MovePage(-1); break;
-            case Key.PageDown or Key.Down or Key.Right or Key.Space or Key.Enter: MovePage(1); break;
-            case Key.PageUp or Key.Up or Key.Left or Key.Back: MovePage(-1); break;
+            case Key.PageDown or Key.Right or Key.Space or Key.Enter: MovePage(1); break;
+            case Key.PageUp or Key.Left or Key.Back: MovePage(-1); break;
             case Key.Escape: ToggleControls(); break;
         }
     }
@@ -462,11 +496,13 @@ public partial class ReadingWindow : Window
     private double _from, _to;
     private long _began;
 
-    internal void MovePage(int direction)
+    internal void MovePage(int direction) => MoveBy(direction * Scroller.ViewportHeight * PageStep);
+
+    private void MoveBy(double distance)
     {
         double start = _animating ? _to : Scroller.VerticalOffset;
         _from = Scroller.VerticalOffset;
-        _to = Math.Clamp(start + direction * Scroller.ViewportHeight * PageStep, 0, Scroller.ScrollableHeight);
+        _to = Math.Clamp(start + distance, 0, Scroller.ScrollableHeight);
         _began = Stopwatch.GetTimestamp();
         if (_animating) return;
         _animating = true;

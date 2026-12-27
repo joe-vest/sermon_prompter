@@ -28,7 +28,7 @@ internal sealed class Finger : TouchDevice
 public sealed class TouchTests(UiThread ui) : IClassFixture<UiThread>
 {
     [Fact]
-    public void DragsScrollAndOnlyTapsTurnPages() => ui.Run(() =>
+    public void DragsScrollAndOnlyMiddleTapsOpenTheControls() => ui.Run(() =>
     {
         var doc = new SermonDocument();
         for (int i = 0; i < 120; i++) doc.Blocks.Add(Samples.Para($"Paragraph {i} " + new string('x', 30)));
@@ -36,9 +36,10 @@ public sealed class TouchTests(UiThread ui) : IClassFixture<UiThread>
         window.Show();
         UiThread.Wait(200);
         var scroller = (ScrollViewer)window.FindName("Scroller");
-        double right = scroller.ActualWidth - 40;
+        var controls = (Border)window.FindName("Controls");
+        double right = scroller.ActualWidth - 40, middle = scroller.ActualWidth / 2;
 
-        // Drag up, starting in the page-turn zone, and lift while moving so the text glides.
+        // Drag up, starting near the edge, and lift while moving so the text glides.
         var finger = new Finger(1, window);
         finger.Down(new Point(right, 600));
         for (int y = 600; y >= 300; y -= 20) { finger.Move(new Point(right, y)); UiThread.Wait(12); }
@@ -47,35 +48,43 @@ public sealed class TouchTests(UiThread ui) : IClassFixture<UiThread>
         finger.Up();
         UiThread.Wait(80);
         Assert.True(window.Offset > dragged, "the text should keep gliding after release");
-        Assert.True(window.Offset < dragged + scroller.ViewportHeight * 0.5, "a drag should not also turn the page");
+        Assert.True(window.Offset < dragged + scroller.ViewportHeight * 0.5, "the glide went too far");
 
-        // Touching the screen to stop the glide must not turn the page.
+        // Touching the screen to stop the glide must not open the controls.
         var stop = new Finger(2, window);
-        double gliding = window.Offset;
-        stop.Down(new Point(right, 400));
+        stop.Down(new Point(middle, 400));
         UiThread.Wait(30);
         stop.Up();
         UiThread.Wait(450);
-        Assert.True(window.Offset - gliding < scroller.ViewportHeight * 0.5, "stopping a glide turned the page");
+        Assert.Equal(Visibility.Collapsed, controls.Visibility);
 
         UiThread.Wait(600);
         double resting = window.Offset;
-        var tap = new Finger(3, window);
-        tap.Down(new Point(right, 400));
-        UiThread.Wait(40);
-        tap.Up();
-        UiThread.Wait(450);
-        Assert.Equal(resting + scroller.ViewportHeight * 0.8, window.Offset, 0);
+        void Tap(int id, double x)
+        {
+            var tap = new Finger(id, window);
+            tap.Down(new Point(x, 400));
+            UiThread.Wait(40);
+            tap.Up();
+            UiThread.Wait(450);
+        }
+        // A touch near either edge does nothing.
+        Tap(3, right);
+        Tap(6, 40);
+        Assert.Equal(Visibility.Collapsed, controls.Visibility);
 
         // Two fingers at once do nothing.
-        resting = window.Offset;
         Finger one = new(4, window), two = new(5, window);
-        one.Down(new Point(right, 300));
-        two.Down(new Point(right, 500));
+        one.Down(new Point(middle, 300));
+        two.Down(new Point(middle, 500));
         UiThread.Wait(30);
         one.Up();
         two.Up();
         UiThread.Wait(450);
+        Assert.Equal(Visibility.Collapsed, controls.Visibility);
+
+        Tap(7, middle);
+        Assert.Equal(Visibility.Visible, controls.Visibility);
         Assert.Equal(resting, window.Offset, 0);
         window.Close();
     });

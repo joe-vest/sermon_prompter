@@ -146,6 +146,31 @@ public sealed class UiTests(UiThread ui) : IClassFixture<UiThread>, IDisposable
         window.Close();
     });
 
+    [Theory]
+    [InlineData("Second", false, "First\n\n[SLIDE: ]\n\nSecond para\n\n1. one\n2. two\n    - deep\n3. three\n")]
+    [InlineData("Second", true, "First\n\n[SLIDE: Second]\n\nSecond para\n\n1. one\n2. two\n    - deep\n3. three\n")]
+    [InlineData("one", true, "First\n\nSecond para\n\n[SLIDE: one]\n\n1. one\n2. two\n    - deep\n3. three\n")]
+    [InlineData("deep", true, "First\n\nSecond para\n\n1. one\n\n[SLIDE: deep]\n\n2. two\n    - deep\n3. three\n")]
+    public void SlideGoesAboveAndTakesItsNameFromTheSelection(string at, bool select, string expected) => ui.Run(() =>
+    {
+        const string original = "First\n\nSecond para\n\n1. one\n2. two\n    - deep\n3. three\n";
+        string source = Path.Combine(_folder, "Slides.md");
+        File.WriteAllText(source, original);
+        var window = new MainWindow(Paths) { ShowActivated = false };
+        window.Show();
+        window.OpenAtStartup(source);
+        UiThread.Wait();
+        var editor = Named<RichTextBox>(window, "Editor");
+        var match = window.Find(at, editor.Document.ContentStart)!;
+        if (select) editor.Selection.Select(match.Start, match.End); else editor.CaretPosition = match.End;
+        Click(Descendants<Button>(window).First(b => b.Content is "＋ Slide"));
+        Assert.Equal(expected, MarkdownWriter.Write(FlowConverter.FromFlow(editor.Document)));
+        Assert.Equal("]", editor.CaretPosition.GetTextInRun(LogicalDirection.Forward));
+        while (editor.CanUndo) editor.Undo();
+        Assert.Equal(original, MarkdownWriter.Write(FlowConverter.FromFlow(editor.Document)));
+        window.Close();
+    });
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
@@ -173,17 +198,36 @@ public sealed class UiTests(UiThread ui) : IClassFixture<UiThread>, IDisposable
         var window = Open(doc, settings, state);
         var scroller = Named<ScrollViewer>(window, "Scroller");
         Assert.Equal(0, window.Offset);
+        var guide = Named<System.Windows.Shapes.Rectangle>(window, "Guide");
+        double line = settings.FontSize * settings.LineSpacing;
+        Assert.Equal(3 * line, guide.ActualHeight, 0);
+        Assert.Equal(Named<StackPanel>(window, "Content1").Margin.Top - line, guide.Margin.Top, 0);
         Assert.Empty(Descendants<TextBox>(scroller));
         Assert.Empty(Descendants<RichTextBox>(scroller));
 
         var right = new Point(scroller.ActualWidth - 20, 300);
         window.Tap(right);
-        window.Tap(right);
-        UiThread.Wait(450);
-        Assert.Equal(scroller.ViewportHeight * 1.6, window.Offset, 0);
         window.Tap(new Point(20, 300));
         UiThread.Wait(450);
+        Assert.Equal(0, window.Offset);
+        Assert.Equal(Visibility.Collapsed, Named<Border>(window, "Controls").Visibility);
+        window.MovePage(1);
+        UiThread.Wait(450);
         Assert.Equal(scroller.ViewportHeight * 0.8, window.Offset, 0);
+
+        // Down arrow moves two lines.
+        double beforeArrow = window.Offset;
+        window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        UiThread.Wait(450);
+        Assert.Equal(beforeArrow + 2 * settings.FontSize * settings.LineSpacing, window.Offset, 0);
+
+        // Dragging with a mouse, or a touchscreen acting as one, follows the pointer and isn't a tap.
+        double beforeDrag = window.Offset;
+        window.PressStarted(-1, new Point(right.X, 500));
+        for (int y = 490; y >= 300; y -= 10) window.MouseDragged(new Point(right.X, y));
+        window.PressEnded(-1, new Point(right.X, 300));
+        UiThread.Wait(450);
+        Assert.Equal(beforeDrag + 200, window.Offset, 0);
         for (int i = 0; i < 6; i++) window.MovePage(1);
         UiThread.Wait(450);
 
@@ -232,6 +276,8 @@ public sealed class UiTests(UiThread ui) : IClassFixture<UiThread>, IDisposable
                 window.ToggleControls();
                 Click(Descendants<Button>(window).First(b => b.Content is "Colours & text"));
             }
+            if (theme != custom) window.MovePage(1);
+            UiThread.Wait(400);
             Shoot(window, "theme-" + theme.Name.Replace(' ', '-'));
             window.Close();
         }

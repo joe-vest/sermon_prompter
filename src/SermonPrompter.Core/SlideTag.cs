@@ -22,5 +22,16 @@ public static partial class SlideTag
         return match.Success && match.Length == text.Length ? match.Groups[1].Value : null;
     }
 
+    /// <summary>Makes a tag named after some text, tidied to fit on one line. Blank text gives a tag ready to fill in.</summary>
+    public static string Create(string text)
+    {
+        text = ListMarker().Replace(text, "").Replace('[', ' ').Replace(']', ' ');
+        return $"[SLIDE: {string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))}]";
+    }
+
+    // Text selected from a list comes with its bullets or numbers.
+    [GeneratedRegex(@"^(?:•|\d+\.)\t", RegexOptions.Multiline)]
+    private static partial Regex ListMarker();
+
     public static string Display(string label) => label.Length == 0 ? "SLIDE" : $"SLIDE  ·  {label}";
 }

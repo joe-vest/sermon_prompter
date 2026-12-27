@@ -32,6 +32,12 @@ public readonly record struct Rgb(byte R, byte G, byte B)
         return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
     }
 
+    public Rgb Mix(Rgb other, double amount)
+    {
+        byte Channel(byte a, byte b) => (byte)Math.Round(a + (b - a) * amount);
+        return new(Channel(R, other.R), Channel(G, other.G), Channel(B, other.B));
+    }
+
     /// <summary>Hue 0-360, saturation and lightness 0-1.</summary>
     public (double H, double S, double L) ToHsl()
     {
@@ -90,11 +96,12 @@ public sealed record ReadingTheme(string Name, string Background, string Text)
 /// <summary>Accent colours chosen to suit a background's lightness.</summary>
 public sealed class AccentPalette
 {
-    private readonly Rgb _text;
+    private readonly Rgb _background, _text;
 
     public AccentPalette(ReadingTheme theme)
     {
-        IsLight = Rgb.Parse(theme.Background).Luminance > 0.18;
+        _background = Rgb.Parse(theme.Background);
+        IsLight = _background.Luminance > 0.18;
         _text = Rgb.Parse(theme.Text);
     }
 
@@ -102,6 +109,8 @@ public sealed class AccentPalette
     public Rgb SlideBackground => Rgb.Parse(IsLight ? "#B3261E" : "#FFB74D");
     public Rgb SlideText => Rgb.Parse(IsLight ? "#FFFFFF" : "#1A1200");
     public Rgb Guide => Rgb.Parse(IsLight ? "#8A4B08" : "#FFCC80");
+    /// <summary>The page colour with a little of the guide colour mixed in.</summary>
+    public Rgb GuideBand => _background.Mix(Guide, 0.16);
     public Rgb PaceNeutral => Rgb.Parse(IsLight ? "#6B6B6B" : "#9A9A9A");
     public Rgb PaceBehind => Rgb.Parse(IsLight ? "#A85800" : "#F0B050");
     public Rgb PaceAhead => Rgb.Parse(IsLight ? "#2A62A8" : "#7FB2EA");

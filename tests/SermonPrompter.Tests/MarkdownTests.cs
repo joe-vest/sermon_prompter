@@ -51,6 +51,13 @@ public class MarkdownTests
     [InlineData("[SLIDE 1] [SLIDE 2]", null)]
     public void RecognisesSlideTags(string text, string? label) => Assert.Equal(label, SlideTag.Standalone(text));
 
+    [Theory]
+    [InlineData("", "[SLIDE: ]")]
+    [InlineData("  John\r\n3:16 ", "[SLIDE: John 3:16]")]
+    [InlineData("the [real] cross", "[SLIDE: the real cross]")]
+    [InlineData("1.\tone\r\n2.\ttwo", "[SLIDE: one two]")]
+    public void CreatesTagsFromSelectedText(string text, string tag) => Assert.Equal(tag, SlideTag.Create(text));
+
     [Fact]
     public void FindsInlineSlideTags() => Assert.Equal(2, SlideTag.Pattern().Count("Turn [SLIDE 1] and then [Slide: x] on"));
 }

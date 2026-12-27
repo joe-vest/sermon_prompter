@@ -13,6 +13,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Receive touch through Windows' own pointer messages. WPF's older default route can miss drags entirely. -->
+    <RuntimeHostConfigurationOption Include="Switch.System.Windows.Input.Stylus.EnablePointerSupport" Value="true" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SermonPrompter.Core\SermonPrompter.Core.csproj" />
     <Using Include="System.IO" />
     <InternalsVisibleTo Include="SermonPrompter.Tests" />

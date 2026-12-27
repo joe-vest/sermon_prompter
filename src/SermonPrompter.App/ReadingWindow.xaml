@@ -21,16 +21,14 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!-- The reading guide: a still band behind the text, which scrolls over it. -->
+        <Rectangle x:Name="Guide" VerticalAlignment="Top" IsHitTestVisible="False" Fill="{DynamicResource GuideBand}" />
+
         <ScrollViewer x:Name="Scroller" Focusable="False" PanningMode="VerticalOnly" Background="Transparent"
                       VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                       ScrollChanged="Scroller_ScrollChanged" SizeChanged="Scroller_SizeChanged">
             <StackPanel x:Name="Content1" />
         </ScrollViewer>
-
-        <Canvas x:Name="Guide" IsHitTestVisible="False" Opacity="0.55">
-            <Polygon x:Name="GuideLeft" Fill="{DynamicResource Guide}" Points="0,-9 13,0 0,9" />
-            <Polygon x:Name="GuideRight" Fill="{DynamicResource Guide}" Points="0,-9 -13,0 0,9" />
-        </Canvas>
 
         <!-- Status strip: clock, timer and pace. It has its own row so it never covers the text. -->
         <Grid Grid.Row="1">
