@@ -266,44 +266,47 @@ public sealed class UiTests(UiThread ui) : IDisposable
     [Fact]
     public void ReadingControlsFreeShow() => ui.Run(() =>
     {
-        var plain = Open(Sermon(), new AppSettings(), new SermonState());
+        var plain = Open(Sermon(), new AppSettings { FreeShowAddress = "booth", Slides = SlideApp.Off }, new SermonState());
         Assert.Equal(Visibility.Collapsed, Named<DockPanel>(plain, "SlideBar").Visibility);
         plain.Close();
 
         using var server = new FakeFreeShow();
         var state = new SermonState { TargetMinutes = 30, Timer = new SermonTimer { Accumulated = TimeSpan.FromMinutes(5) } };
-        var window = Open(Sermon(), new AppSettings { FreeShowAddress = server.Address }, state);
+        var window = Open(Sermon(), new AppSettings { FreeShowAddress = server.Address, Slides = SlideApp.FreeShow }, state);
         Named<Grid>(window, "ResumePrompt").Visibility = Visibility.Collapsed;
         var next = Named<Button>(window, "NextSlide");
         var text = Named<TextBlock>(window, "SlideText");
-        UiThread.Wait(600);
-        Assert.StartsWith("Slide 1", text.Text);
+        SlideCardView Card(string name) => (SlideCardView)Named<Button>(window, name).Content;
+        UiThread.Wait(700);
+        Assert.Equal("Sermon\nSlide 1 of 3", text.Text);
+        Assert.Equal("◀", Card("BackSlide").Arrow);
+        Assert.Equal("that saved a wretch", Card("NextSlide").Words);
 
         double offset = window.Offset;
         Click(next);
         Assert.False(next.IsEnabled);
         UiThread.Wait(700);
         Assert.True(next.IsEnabled);
-        Assert.Equal("Slide 2  ·  that saved a wretch", text.Text);
+        Assert.Equal("that saved a wretch", Card("CurrentSlide").Words);
+        Shoot(window, "freeshow");
         Click(Named<Button>(window, "BackSlide"));
         UiThread.Wait(700);
-        Assert.StartsWith("Slide 1", text.Text);
+        Assert.Equal("Sermon\nSlide 1 of 3", text.Text);
         Assert.Equal(offset, window.Offset);
-        Shoot(window, "freeshow");
 
         server.Locked = true;
         Click(next);
-        UiThread.Wait(1300);
+        UiThread.Wait(1500);
         Assert.EndsWith("(didn't change)", text.Text);
 
         // Someone at the other computer moves the slides.
         server.Index = 2;
         UiThread.Wait(2600);
-        Assert.Equal("Slide 3", text.Text);
+        Assert.Equal("Sermon\nSlide 3 of 3", text.Text);
 
         server.DropMoves = true;
         Click(next);
-        UiThread.Wait(500);
+        UiThread.Wait(700);
         Assert.Contains("before pressing again", text.Text);
         Assert.True(next.IsEnabled);
         Assert.Equal(4, server.Moves);
@@ -311,23 +314,86 @@ public sealed class UiTests(UiThread ui) : IDisposable
         UiThread.Wait(300);
     });
 
+    /// <summary>Hands out states and pictures without a network.</summary>
+    private sealed class StubRemote(SlideState state, byte[] picture) : ISlideRemote
+    {
+        public TimeSpan PollInterval => TimeSpan.FromMilliseconds(100);
+        public Task<SlideState> GetStateAsync() => Task.FromResult(state);
+        public Task<SlideState> MoveAsync(bool next) => Task.FromResult(state);
+        public Task<byte[]?> GetPictureAsync(SlideCard card) => Task.FromResult(card.Id == "bad" ? [1, 2, 3] : card.Id == "none" ? null : (byte[]?)picture);
+        public void Dispose() { }
+    }
+
     [Fact]
-    public void FreeShowSetupTestsAndSaves() => ui.Run(() =>
+    public void CardsShowPicturesAndMarkOtherShows() => ui.Run(() =>
+    {
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen()) context.DrawRectangle(Brushes.SteelBlue, null, new Rect(0, 0, 320, 180));
+        var bitmap = new RenderTargetBitmap(320, 180, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var file = new MemoryStream();
+        new JpegBitmapEncoder { Frames = { BitmapFrame.Create(bitmap) } }.Save(file);
+
+        var state = new SlideState("k", new("bad", "Point 3", "Grace is free"), new("ok", "John 3:16", "For God so loved"),
+            new("ok2", "Verse 1", "…", OtherShow: "Closing Song"), "Sermon\nSlide 9 of 9") { Notice = "The screen is black", CanGoBack = false };
+        foreach (double width in new[] { 1024.0, 1366 })
+        {
+            var window = new ReadingWindow(Sermon(), new AppSettings(), new SermonState { TargetMinutes = 30 }, () => { }, new StubRemote(state, file.ToArray())) { ShowActivated = false };
+            window.Show();
+            window.WindowState = WindowState.Normal;
+            (window.Width, window.Height) = (width, 700);
+            UiThread.Wait(400);
+            Button back = Named<Button>(window, "BackSlide"), next = Named<Button>(window, "NextSlide");
+            SlideCardView left = (SlideCardView)back.Content, middle = (SlideCardView)Named<Button>(window, "CurrentSlide").Content, right = (SlideCardView)next.Content;
+            Assert.Equal(("Grace is free", (ImageSource?)null), (left.Words, left.Picture));
+            Assert.NotNull(middle.Picture);
+            Assert.Equal(("Closing Song  ▶", true, ""), (right.Heading, right.Leaving, right.Words));
+            Assert.Equal((false, true), (back.IsEnabled, next.IsEnabled));
+            Assert.StartsWith("The screen is black", Named<TextBlock>(window, "SlideText").Text);
+            // Every card fits beside the clock.
+            var status = Named<StackPanel>(window, "StatusPanel");
+            Assert.True(next.TranslatePoint(new Point(next.ActualWidth, 0), window).X <= status.TranslatePoint(default, window).X, $"cards overlap at {width}");
+            Shoot(window, $"cards-{width}");
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public void SlidesSetupTestsAndSaves() => ui.Run(() =>
     {
         using var server = new FakeFreeShow();
-        var settings = new AppSettings();
-        var window = new FreeShowWindow(settings) { ShowActivated = false };
+        var settings = new AppSettings { ChurchSlidesAddress = "booth", ChurchSlidesPassword = " a b " };
+        var window = new SlidesWindow(settings) { ShowActivated = false };
         window.Show();
         var result = Named<TextBlock>(window, "Result");
+        Assert.Equal(Visibility.Collapsed, Named<StackPanel>(window, "Details").Visibility);
+        Named<RadioButton>(window, "FreeShowChoice").IsChecked = true;
         Click(Named<Button>(window, "TestButton"));
         Assert.StartsWith("Enter a computer", result.Text);
         Named<TextBox>(window, "AddressBox").Text = server.Address;
         Click(Named<Button>(window, "TestButton"));
         UiThread.Wait(700);
-        Assert.StartsWith("Connected. Now showing: Slide 1", result.Text);
-        Shoot(window, "freeshow-setup");
+        Assert.Equal("Connected. Sermon, Slide 1 of 3.", result.Text);
+        Named<TextBox>(window, "AddressBox").Text = "192.168.1.20";
+        Shoot(window, "slides-setup");
+        Named<TextBox>(window, "AddressBox").Text = server.Address;
+
+        // Each app keeps its own details while you look at the other.
+        Named<RadioButton>(window, "ChurchSlidesChoice").IsChecked = true;
+        Assert.Equal(("booth", " a b ", ""), (Named<TextBox>(window, "AddressBox").Text, Named<TextBox>(window, "PasswordBox").Text, result.Text));
+        Named<RadioButton>(window, "FreeShowChoice").IsChecked = true;
+        Assert.Equal(server.Address, Named<TextBox>(window, "AddressBox").Text);
         window.Close();
-        Assert.Equal("", settings.FreeShowAddress);
+        Assert.Equal(("", null), (settings.FreeShowAddress, settings.Slides));
+
+        var dialog = new SlidesWindow(settings) { ShowActivated = false };
+        dialog.Loaded += (_, _) =>
+        {
+            Named<RadioButton>(dialog, "ChurchSlidesChoice").IsChecked = true;
+            Click(Named<Button>(dialog, "SaveButton"));
+        };
+        Assert.True(dialog.ShowDialog());
+        Assert.Equal((SlideApp.ChurchSlides, "booth", " a b "), (settings.Slides!.Value, settings.ChurchSlidesAddress, settings.ChurchSlidesPassword));
     });
 
     [Fact]

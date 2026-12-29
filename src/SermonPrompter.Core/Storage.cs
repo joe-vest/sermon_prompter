@@ -86,9 +86,12 @@ public sealed class AppSettings
     public double Brightness { get; set; }
     public ReadingTheme Theme { get; set; } = ReadingTheme.Presets[1];
     public List<ReadingTheme> CustomThemes { get; set; } = [];
-    /// <summary>Empty when FreeShow isn't used, which hides the slide buttons.</summary>
+    /// <summary>Which app the slide cards control. Null only in settings from before there was a choice.</summary>
+    public SlideApp? Slides { get; set; }
     public string FreeShowAddress { get; set; } = "";
     public string FreeShowPassword { get; set; } = "";
+    public string ChurchSlidesAddress { get; set; } = "";
+    public string ChurchSlidesPassword { get; set; } = "";
     public Dictionary<string, SermonState> Sermons { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
@@ -116,6 +119,10 @@ public sealed class AppSettings
             foreach (var theme in settings.CustomThemes.Append(settings.Theme)) { Rgb.Parse(theme.Background); Rgb.Parse(theme.Text); }
             settings.FreeShowAddress ??= "";
             settings.FreeShowPassword ??= "";
+            settings.ChurchSlidesAddress ??= "";
+            settings.ChurchSlidesPassword ??= "";
+            // Before there was a choice, an address meant FreeShow was in use.
+            settings.Slides ??= settings.FreeShowAddress.Length > 0 ? SlideApp.FreeShow : SlideApp.Off;
             settings.FontSize = Math.Clamp(settings.FontSize, 16, 120);
             settings.LineSpacing = Math.Clamp(settings.LineSpacing, 1, 2.5);
             settings.MarginPercent = Math.Clamp(settings.MarginPercent, 2, 30);

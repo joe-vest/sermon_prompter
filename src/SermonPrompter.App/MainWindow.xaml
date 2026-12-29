@@ -31,7 +31,7 @@
             <Button Content="↶" Command="ApplicationCommands.Undo" CommandTarget="{Binding ElementName=Editor}" ToolTip="Undo" Margin="12,3,3,3" />
             <Button Content="↷" Command="ApplicationCommands.Redo" CommandTarget="{Binding ElementName=Editor}" ToolTip="Redo" />
             <Button Content="Find" Click="Find_Click" ToolTip="Find (Ctrl+F)" />
-            <Button Content="FreeShow" Click="FreeShow_Click" ToolTip="Set up slide buttons for reading mode" Margin="12,3,3,3" />
+            <Button Content="Slides" Click="Slides_Click" ToolTip="Control FreeShow or ChurchSlides from reading mode" Margin="12,3,3,3" />
         </WrapPanel>
 
         <DockPanel DockPanel.Dock="Bottom" Background="#EEEEEE">

@@ -7,7 +7,7 @@
 - [Reading mode](#reading-mode)
 - [Timer and pace bar](#timer-and-pace-bar)
 - [Colours and text](#colours-and-text)
-- [Changing slides in FreeShow](#changing-slides-in-freeshow)
+- [Changing slides](#changing-slides)
 - [Before the service](#before-the-service)
 - [If something goes wrong](#if-something-goes-wrong)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -66,7 +66,7 @@ A slide reminder is a bright bar in your text that tells you to change the slide
 
 On its own line, a reminder becomes a full-width bar. In the middle of a sentence, it becomes a coloured label.
 
-Reminders are only for you. They don't change the slides in FreeShow.
+Reminders are only for you. They don't change the slides on the screen.
 
 ## Reading mode
 
@@ -122,48 +122,67 @@ Press **Colours & text** for the rest:
 
 Your choices are remembered and used for every sermon.
 
-## Changing slides in FreeShow
+## Changing slides
 
-If your slides run in [FreeShow](https://freeshow.app) on another computer, you can move them forward and back from
-reading mode. Both computers must be on the same network.
+If your slides run in ChurchSlides or [FreeShow](https://freeshow.app) on another computer, you can see them and move
+them forward and back from reading mode. Both computers must be on the same network.
 
 ### Set it up once
 
-**On the FreeShow computer:**
+**On the slides computer,** for ChurchSlides:
+
+1. Open **Settings > This computer**, turn on the phone remote and set an **App password**.
+2. If Windows asks whether to allow ChurchSlides on the network, allow it.
+
+For FreeShow:
 
 1. Open **Settings > Connection** and turn on **API**.
-2. Click **API**, open its options and set a password. This is wise on a shared network. Don't reuse an important
-   password, because Sermon Prompter stores it unencrypted.
+2. Click **API**, open its options and set a password. This is wise on a shared network.
 3. If Windows asks whether to allow FreeShow on the network, allow it.
+
+Don't reuse an important password, because Sermon Prompter stores it unencrypted.
 
 **On the laptop:**
 
-1. In the editor, press **FreeShow**.
+1. In the editor, press **Slides**, then choose **FreeShow** or **ChurchSlides**.
 
-   ![FreeShow setup](images/freeshow-setup.png)
+   ![Slides setup](images/slides-setup.png)
 
-2. Enter the FreeShow computer's name or IP address, and the password. To find the IP address, open Command Prompt
+2. Enter the slides computer's name or IP address, and the password. To find the IP address, open Command Prompt
    on that computer, type `ipconfig` and look for **IPv4 Address**. The name is often more dependable, because IP
    addresses can change.
 3. Press **Test**. It should say "Connected".
 4. Press **Save**.
 
-To remove the slide buttons later, clear the address and press **Save**.
+Each app keeps its own address and password, so you can switch between them. To remove the slides from reading mode,
+choose **Off**.
 
 ### Use it
 
-**◀ Slide** and **Slide ▶** appear at the bottom left of reading mode. Beside them is the current slide: its number,
-its group name if it has one, and its first line of text. It also updates when someone changes the slide at the
+Three cards appear at the bottom left of reading mode: the previous slide, the current one with a thick outline, and
+the next one. Tap the previous or next card to go there. The cards also follow when someone changes the slide at the
 other computer.
+
+- **ChurchSlides** cards show a picture of each slide, or its words if there's no picture. A coloured label means that
+  card leads to a different show, and gives the show's name.
+- **FreeShow** cards show each slide's words. A card with only an arrow still works; the app just can't tell which slide
+  comes next, such as at the end of a show.
+
+Messages appear beside the cards:
 
 | Message | What it means |
 | --- | --- |
-| **(didn't change)** | FreeShow got the press but the slide stayed the same. You may be at the first or last slide, or FreeShow's output may be locked. |
-| **Can't reach FreeShow** | The connection was lost. The app keeps trying to reconnect. |
+| **(didn't change)** | The press arrived but the slide stayed the same. You may be at the first or last slide, or FreeShow's output may be locked. |
+| **Tap again to show the next item** | FreeShow has selected the next item but isn't showing it yet. |
+| **Not presenting** | ChurchSlides isn't in Live or Rehearse, so the slides can't move. |
+| **The screen is black**, **The screen is clear** or **The logo is showing** | ChurchSlides isn't showing the slide itself at the moment. |
+| **Can't reach FreeShow** or **Can't reach ChurchSlides** | The connection was lost. The app keeps trying to reconnect. |
 | **Check the slide before pressing again** | The press may or may not have arrived. Look at the screen first, so you don't skip a slide. |
-| **Wrong FreeShow password** | Correct the password in the FreeShow setup window. |
+| **Wrong password** | Correct the password in the **Slides** window. |
 
-At the last slide, pressing **Slide ▶** may move FreeShow on to the next item in its project.
+**Moving on to the next show in FreeShow.** FreeShow itself needs two presses to leave a show: one to select the next
+item and one to show it. Sermon Prompter sends the second for you when the next item is a show with slides. For anything
+else, such as a section heading, a video or a picture, tap again yourself.
 
 ## Before the service
 
@@ -171,7 +190,7 @@ At the last slide, pressing **Slide ▶** may move FreeShow on to the next item 
 - [ ] Turn on Focus Assist (Do Not Disturb in Windows 11) so notifications don't appear.
 - [ ] Open the right sermon and check the target minutes.
 - [ ] Press **Read**, then check the text size and colours in the room's light.
-- [ ] If you use FreeShow, press **Slide ▶** and **◀ Slide** once and watch the screen.
+- [ ] If you control the slides, tap the next card and then the previous one, and watch the screen.
 - [ ] Go back to the start of the sermon and check the timer isn't already running.
 
 ## If something goes wrong
@@ -188,14 +207,15 @@ program has the file open. Keep the app open until it says "Saved".
 
 **There's no pace bar.** It needs a target length and a started timer.
 
-**The FreeShow test fails.** Check these in order:
+**The Slides test fails.** Check these in order:
 
-1. FreeShow is open, and its API is turned on.
+1. FreeShow is open with its API turned on, or ChurchSlides is open with its phone remote on and an App password set.
 2. The address and password are right. If the name doesn't work, try the IP address.
 3. Both computers are on the same network. Guest Wi-Fi often stops devices from reaching each other.
-4. Windows Firewall on the FreeShow computer allows FreeShow. On Windows, this is set separately for private and
+4. Windows Firewall on the slides computer allows the app. On Windows, this is set separately for private and
    public networks.
-5. If you changed FreeShow's port, add it to the address, like `192.168.1.20:5505`.
+5. If you changed the app's port, add it to the address, like `192.168.1.20:5507`. The usual ports are 5506 for FreeShow and
+   8088 for ChurchSlides.
 
 **Windows warns about an unknown app.** The app isn't signed by a registered publisher. If you
 downloaded it from this project's releases page, choose **More info**, then **Run anyway**.

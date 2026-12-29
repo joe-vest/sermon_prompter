@@ -5,7 +5,7 @@
 A small Windows app for preaching from a touchscreen laptop. Import a manuscript from Word, make last-minute
 edits, then read it in a full-screen mode that can't be changed by accident.
 
-![Reading mode, with the reading guide, a slide reminder and the slide buttons](docs/images/reading.png)
+![Reading mode, with the reading guide, a slide reminder and the slide cards](docs/images/reading.png)
 
 **[Read the user guide](docs/USER_GUIDE.md)** for how to use it.
 
@@ -27,7 +27,8 @@ The app isn't signed, so Windows may warn about an unknown app the first time. C
 - **A reading guide** softly highlights three lines a third of the way down the screen.
 - **A clock, timer and pace bar** show whether you're on track for your target length.
 - **Adjustable appearance:** paper, sepia, grey, dark and custom colours, plus font, size, spacing and brightness.
-- **FreeShow control:** move slides forward and back in [FreeShow](https://freeshow.app) on another computer.
+- **Slide control:** see the previous, current and next slide, and move them, in ChurchSlides or
+  [FreeShow](https://freeshow.app) on another computer.
 - **Picks up where you left off** if the app or laptop restarts part-way through.
 
 ## Requirements
@@ -54,7 +55,7 @@ This creates `publish\SermonPrompter.exe` (about 61 MB). Copy that one file to t
 | Settings, and your place in each sermon | `%AppData%\SermonPrompter\settings.json` |
 | Error log, if anything goes wrong | `%AppData%\SermonPrompter\errors.log` |
 
-The FreeShow password is stored unencrypted in the settings file, so don't reuse an important one.
+The FreeShow and ChurchSlides passwords are stored unencrypted in the settings file, so don't reuse an important one.
 
 Set the `SERMONPROMPTER_HOME` environment variable to a folder to keep all of this there instead. That's handy
 for testing.

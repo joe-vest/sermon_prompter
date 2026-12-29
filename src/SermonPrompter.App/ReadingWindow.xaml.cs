@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using SermonPrompter.Core;
 using Block = SermonPrompter.Core.Block;
@@ -25,9 +26,10 @@ public partial class ReadingWindow : Window
     private readonly Action _save;
     private readonly List<(FrameworkElement Element, TextBlock[] Texts, double Scale, int Words)> _blocks = [];
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(500) };
-    private readonly DispatcherTimer _slidePoll = new() { Interval = TimeSpan.FromSeconds(2) };
-    private readonly FreeShowRemote? _remote;
-    private SlideInfo? _slide;
+    private readonly DispatcherTimer _slidePoll = new();
+    private readonly ISlideRemote? _remote;
+    private readonly Dictionary<string, (byte[] File, ImageSource Image)> _pictures = [];
+    private SlideState? _slide;
     private int _slideTurn;
     private bool _slideBusy;
     private ScreenAwake? _awake;
@@ -36,7 +38,7 @@ public partial class ReadingWindow : Window
     private bool _updatingControls, _editingText;
     private int _ticks;
 
-    public ReadingWindow(SermonDocument document, AppSettings settings, SermonState state, Action save)
+    public ReadingWindow(SermonDocument document, AppSettings settings, SermonState state, Action save, ISlideRemote? remote = null)
     {
         (_document, _settings, _state, _save) = (document, settings, state, save);
         InitializeComponent();
@@ -53,11 +55,15 @@ public partial class ReadingWindow : Window
             ResumePrompt.Visibility = Visibility.Visible;
         }
 
-        if (FreeShowRemote.ParseAddress(settings.FreeShowAddress) is { } address)
+        _remote = remote ?? SlideRemote.Create(settings);
+        if (_remote != null)
         {
-            _remote = new FreeShowRemote(address, settings.FreeShowPassword);
             SlideBar.Visibility = Visibility.Visible;
-            ShowSlideStatus("Connecting to FreeShow…");
+            StatusPanel.Orientation = Orientation.Vertical;
+            PaceText.Margin = new Thickness(0, 0, 0, 6);
+            ShowSlideStatus($"Connecting to {settings.Slides}…");
+            ShowCards();
+            _slidePoll.Interval = _remote.PollInterval;
             _slidePoll.Tick += PollSlide;
         }
 
@@ -540,42 +546,34 @@ public partial class ReadingWindow : Window
         CompositionTarget.Rendering -= Animate;
     }
 
-    // ---- FreeShow slides ----
+    // ---- Slides ----
 
     private async void Slide_Click(object sender, RoutedEventArgs e)
     {
         // Each press is one turn. A newer press, or closing the window, makes older replies irrelevant.
         int turn = ++_slideTurn;
         var before = _slide;
-        BackSlide.IsEnabled = NextSlide.IsEnabled = false;
         _slideBusy = true;
+        ShowCards();
         try
         {
-            await _remote!.MoveAsync(next: sender == NextSlide);
-            BackSlide.IsEnabled = NextSlide.IsEnabled = true;
-            // FreeShow doesn't say whether anything moved, so look at what it's showing.
-            for (int attempt = 0; attempt < 5; attempt++)
-            {
-                await Task.Delay(120);
-                if (turn != _slideTurn) return;
-                var now = await _remote.GetSlideAsync();
-                if (turn != _slideTurn) return;
-                ShowSlide(now);
-                if (now?.Key != before?.Key) return;
-            }
-            ShowSlideStatus($"{SlideText.Text}  (didn't change)");
+            var now = await _remote!.MoveAsync(next: sender == NextSlide);
+            if (turn != _slideTurn) return;
+            ShowSlide(now);
+            if (now.Key == before?.Key)
+                ShowSlideStatus(now.MoveHint.Length > 0 ? now.MoveHint : $"{SlideText.Text}\n(didn't change)".Trim());
         }
-        catch (FreeShowException error)
+        catch (SlideRemoteException error)
         {
             // The step may still have arrived, so never send it again without being asked.
             if (turn == _slideTurn) ShowSlideStatus($"{error.Message}. Check the slide before pressing again.", problem: true);
         }
         finally
         {
-            BackSlide.IsEnabled = NextSlide.IsEnabled = true;
             if (turn == _slideTurn)
             {
                 _slideBusy = false;
+                ShowCards();
                 // Leave the result on screen for a full interval.
                 if (IsLoaded) { _slidePoll.Stop(); _slidePoll.Start(); }
             }
@@ -589,20 +587,61 @@ public partial class ReadingWindow : Window
         _slidePoll.Stop();
         try
         {
-            var now = await _remote!.GetSlideAsync();
+            var now = await _remote!.GetStateAsync();
             if (turn == _slideTurn) ShowSlide(now);
         }
-        catch (FreeShowException error)
+        catch (SlideRemoteException error)
         {
             if (turn == _slideTurn) ShowSlideStatus(error.Message, problem: true);
         }
         if (turn == _slideTurn) _slidePoll.Start();
     }
 
-    private void ShowSlide(SlideInfo? slide)
+    private void ShowSlide(SlideState state)
     {
-        _slide = slide;
-        ShowSlideStatus(slide == null ? "No slide showing" : slide.Label.Length > 0 ? slide.Label : "Slide showing");
+        _slide = state;
+        ShowSlideStatus($"{state.Notice}\n{state.Label}".Trim());
+        ShowCards();
+        foreach (var card in new[] { state.Next, state.Current, state.Previous })
+            if (card != null) LoadPicture(card);
+    }
+
+    private void ShowCards()
+    {
+        Show(BackSlide, "◀", _slide?.Previous, _slide?.CanGoBack != false);
+        Show(CurrentSlide, "", _slide?.Current, true);
+        Show(NextSlide, "▶", _slide?.Next, _slide?.CanGoNext != false);
+
+        void Show(Button button, string arrow, SlideCard? card, bool works)
+        {
+            button.IsEnabled = button == CurrentSlide || works && !_slideBusy;
+            var picture = card != null && _pictures.TryGetValue(card.Id, out var known) ? known.Image : null;
+            var view = SlideCardView.Of(card, arrow, picture);
+            if (!view.Equals(button.Content)) button.Content = view;
+        }
+    }
+
+    private async void LoadPicture(SlideCard card)
+    {
+        var file = await _remote!.GetPictureAsync(card);
+        if (file == null ? !_pictures.Remove(card.Id) : _pictures.TryGetValue(card.Id, out var known) && known.File == file) return;
+        if (file != null)
+        {
+            try
+            {
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.StreamSource = new MemoryStream(file);
+                image.EndInit();
+                image.Freeze();
+                _pictures[card.Id] = (file, image);
+            }
+            // The card's words are shown instead of a picture that can't be read.
+            catch (Exception e) when (e is NotSupportedException or IOException or FormatException or ArgumentException
+                or System.Runtime.InteropServices.COMException) { return; }
+        }
+        ShowCards();
     }
 
     private void ShowSlideStatus(string text, bool problem = false)
@@ -677,4 +716,17 @@ public partial class ReadingWindow : Window
     });
 
     private void Exit_Held(object? sender, EventArgs e) => Close();
+}
+
+/// <summary>What one slide card shows: a picture or the slide's words, or just an arrow when the slide isn't known.</summary>
+public sealed record SlideCardView(string Arrow, string Heading, string Words, bool Leaving, ImageSource? Picture)
+{
+    public static SlideCardView Of(SlideCard? card, string arrow, ImageSource? picture)
+    {
+        if (card == null) return new(arrow, "", "", false, null);
+        bool leaving = card.OtherShow.Length > 0;
+        string heading = leaving ? card.OtherShow : card.Heading;
+        heading = arrow switch { "◀" => $"◀  {heading}", "▶" => $"{heading}  ▶", _ => heading };
+        return new("", heading, picture == null ? card.Text : "", leaving, picture);
+    }
 }

@@ -65,6 +65,19 @@ public sealed class CoreTests : IDisposable
     }
 
     [Theory]
+    [InlineData("{\"FreeShowAddress\":\"booth\"}", SlideApp.FreeShow)]
+    [InlineData("{}", SlideApp.Off)]
+    [InlineData("{\"FreeShowAddress\":\"booth\",\"Slides\":\"Off\"}", SlideApp.Off)]
+    [InlineData("{\"FreeShowAddress\":\"booth\",\"Slides\":\"ChurchSlides\"}", SlideApp.ChurchSlides)]
+    public void AnOldFreeShowSetupCarriesOver(string json, SlideApp expected)
+    {
+        string path = Path.Combine(_folder, "settings.json");
+        File.WriteAllText(path, json);
+        AppSettings.Load(path).Save(path);
+        Assert.Equal(expected, AppSettings.Load(path).Slides);
+    }
+
+    [Theory]
     [InlineData("{ not json")]
     [InlineData("{\"Theme\":{\"Name\":\"x\",\"Background\":\"zzz\",\"Text\":\"#000000\"}}")]
     [InlineData("{\"Sermons\":null}")]

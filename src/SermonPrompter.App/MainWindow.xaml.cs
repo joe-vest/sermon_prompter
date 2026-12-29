@@ -301,9 +301,9 @@ public partial class MainWindow : Window
         Editor.Focus();
     }
 
-    private void FreeShow_Click(object sender, RoutedEventArgs e)
+    private void Slides_Click(object sender, RoutedEventArgs e)
     {
-        if (new FreeShowWindow(_settings) { Owner = this }.ShowDialog() == true) SaveSettings();
+        if (new SlidesWindow(_settings) { Owner = this }.ShowDialog() == true) SaveSettings();
     }
 
     private void Slide_Click(object sender, RoutedEventArgs e)
